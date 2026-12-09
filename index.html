@@ -118,7 +118,12 @@ aside .note{display:none}
 /* sheets */
 .ov{position:fixed;inset:0;z-index:20;background:var(--bg);display:none;overflow-y:auto;overscroll-behavior:contain}
 .ov.on{display:block}
-.sheet{max-width:680px;margin:0 auto;min-height:100%;padding:0 max(16px,env(safe-area-inset-right)) 40px max(16px,env(safe-area-inset-left))}
+.sheet{max-width:680px;margin:0 auto;min-height:100%;padding:0 max(16px,env(safe-area-inset-right)) calc(90px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left))}
+.lbl{font-size:13px;color:var(--mute);font-weight:600;margin:20px 0 8px}
+.row.meta .fld,.row.meta .tog{height:36px;font-size:14px}
+#edBody{background:transparent;border-radius:0;padding:4px 0 16px;font-size:17px;line-height:1.6;min-height:40vh;resize:none;overflow:hidden}
+#edBody:focus{outline:0}
+#edAct{margin-top:28px}
 .tb{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:8px;padding:max(10px,env(safe-area-inset-top)) 0 10px;background:var(--bg)}
 .tb h2{flex:1;margin:0;font-size:17px;font-weight:700;text-align:center}
 .tb .ghost{min-width:96px;text-align:left}
@@ -238,17 +243,18 @@ button.add{font:inherit;font-size:13px;font-weight:600}
 
 <div class="ov" id="ed" role="dialog" aria-modal="true" aria-labelledby="edH">
   <form class="sheet" id="edF">
-    <div class="tb"><button type="button" class="ghost" id="edX">Скасувати</button><h2 id="edH">Нова нотатка</h2><button type="submit" class="pill" id="edSave">Зберегти</button></div>
-    <div class="pgrid" id="thumbs"></div>
+    <div class="tb"><button type="button" class="ghost" id="edX">‹ Назад</button><h2 id="edH">Нова нотатка</h2><button type="submit" class="pill" id="edSave">Готово</button></div>
     <input class="ti" id="edTitle" placeholder="Заголовок" maxlength="140" autocomplete="off">
-    <div class="row">
+    <div class="row meta">
       <input class="fld" type="date" id="edDate" aria-label="Дата">
       <button type="button" class="tog" id="edPin" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5M9 3h6l-1 7 4 3v2H6v-2l4-3z"/></svg>Закріпити</button>
     </div>
+    <textarea id="edBody" placeholder="Пишіть тут…"></textarea>
+    <div class="pgrid" id="thumbs"></div>
+    <div class="lbl">Категорія</div>
     <div class="row" id="edTags" role="group" aria-label="Категорія"></div>
-    <textarea id="edBody" placeholder="Текст, дані, думки…"></textarea>
     <div class="hint" id="edHint"></div>
-    <button type="button" class="danger" id="edDel" hidden>Видалити нотатку</button>
+    <div class="vact" id="edAct" hidden><button type="button" id="edCopy">Копіювати текст</button><button type="button" class="rm" id="edDel">Видалити</button></div>
     <input type="file" id="edFile" accept="image/*" multiple>
   </form>
 </div>
@@ -428,15 +434,20 @@ function lock(on){document.body.style.overflow=on?'hidden':''}
 function openEditor(n,files){
   editing=n||null;
   draft=n?{...n,photos:(n.photos||[]).map(p=>({...p}))}:{id:uid(),title:'',body:'',date:fDay||today(),tag:fTag!=='all'?fTag:'personal',pinned:false,photos:[]};
-  $('edH').textContent=n?'Редагування':'Нова нотатка';
+  $('edH').textContent=n?'':'Нова нотатка';
   $('edTitle').value=draft.title||'';$('edBody').value=draft.body||'';$('edDate').value=draft.date||today();
   $('edPin').setAttribute('aria-pressed',!!draft.pinned);
-  $('edDel').hidden=!n;$('edHint').textContent='';
+  $('edAct').hidden=!n;$('edHint').textContent='';draft0=JSON.stringify(snap());
   renderTags();renderThumbs();
   $('vw').classList.remove('on');viewing=null;$('ed').classList.add('on');$('ed').scrollTop=0;lock(true);
   if(wide())setTimeout(()=>$(n?'edBody':'edTitle').focus(),30);
   if(files&&files.length)addFiles(files);
+  requestAnimationFrame(grow);
 }
+let draft0='';
+function snap(){return draft?[$('edTitle').value.trim(),$('edBody').value.replace(/\s+$/,''),$('edDate').value,$('edPin').getAttribute('aria-pressed'),draft.tag,draft.photos.map(p=>p.id||p.url||p.preview).join('|')]:[]}
+function grow(){const t=$('edBody');t.style.height='auto';t.style.height=Math.max(t.scrollHeight,innerHeight*.4)+'px'}
+function leaveEditor(){if(!draft)return;const t=$('edTitle').value.trim(),b=$('edBody').value.trim();if(!t&&!b&&!draft.photos.length){closeEditor();return}if(editing&&JSON.stringify(snap())===draft0){closeEditor();return}submit()}
 function closeEditor(){$('ed').classList.remove('on');lock(false);draft=null;editing=null}
 function renderTags(){$('edTags').innerHTML=allTags().map(t=>`<button type="button" class="tg" data-k="${esc(t.k)}" style="--c:${t.c}" aria-pressed="${draft.tag===t.k}"><i></i>${esc(t.n)}</button>`).join('')+'<button type="button" class="tg addc" id="addCat">＋ Нова категорія</button><input class="fld" id="newCat" placeholder="Назва категорії" maxlength="40" hidden>'}
 function renderThumbs(){
@@ -511,10 +522,12 @@ $('feed').onclick=e=>{
   const c=e.target.closest('.card');if(!c)return;
   if(lpFired){lpFired=false;return}
   if(sel){toggleSel(c.dataset.id);return}
-  const n=notes.find(x=>x.id===c.dataset.id);if(n)openView(n)
+  const n=notes.find(x=>x.id===c.dataset.id);if(n)openEditor(n)
 };
 $('edF').onsubmit=submit;
-$('edX').onclick=closeEditor;
+$('edX').onclick=leaveEditor;
+$('edBody').addEventListener('input',grow);
+$('edCopy').onclick=()=>{const t=[$('edTitle').value.trim(),$('edBody').value.trim()].filter(Boolean).join('\n\n');navigator.clipboard.writeText(t).then(()=>toast('Текст скопійовано'),()=>toast('Не вдалося скопіювати'))};
 $('edDel').onclick=()=>{if(editing)removeNote(editing)};
 $('edPin').onclick=e=>{const b=e.currentTarget;b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true')};
 $('edTags').onclick=e=>{if(e.target.closest('#addCat')){const i=$('newCat');i.hidden=false;e.target.closest('#addCat').hidden=true;i.focus();return}const b=e.target.closest('[data-k]');if(b){draft.tag=b.dataset.k;renderTags()}};
@@ -523,7 +536,7 @@ $('edTags').addEventListener('keydown',e=>{if(e.target.id==='newCat'&&e.key==='E
 $('edTags').addEventListener('focusout',e=>{if(e.target.id==='newCat')setTimeout(()=>{if(draft&&$('newCat')&&!$('newCat').hidden)addCat()},150)});
 
 $('edFile').onchange=e=>{addFiles(e.target.files);e.target.value=''};
-$('thumbs').onclick=e=>{const b=e.target.closest('[data-i]');if(b){draft.photos.splice(+b.dataset.i,1);renderThumbs()}};
+$('thumbs').onclick=e=>{const b=e.target.closest('[data-i]');if(b){draft.photos.splice(+b.dataset.i,1);renderThumbs();return}const im=e.target.closest('.th img');if(im){const list=[...$('thumbs').querySelectorAll('.th img')].map(x=>x.src);openLb(list,list.indexOf(im.src))}};
 $('thumbs').addEventListener('dragover',e=>{e.preventDefault();const a=$('addP');a&&a.classList.add('over')});
 $('thumbs').addEventListener('dragleave',()=>{const a=$('addP');a&&a.classList.remove('over')});
 document.addEventListener('dragover',e=>{if(e.dataTransfer&&[...e.dataTransfer.types].includes('Files'))e.preventDefault()});
@@ -532,7 +545,7 @@ document.addEventListener('paste',e=>{
   const files=[...(e.clipboardData&&e.clipboardData.items||[])].filter(i=>i.kind==='file'&&i.type.startsWith('image/')).map(i=>i.getAsFile()).filter(Boolean);
   if(!files.length)return;e.preventDefault();if(draft)addFiles(files);else openEditor(null,files);
 });
-$('ed').addEventListener('click',e=>{if(e.target===$('ed'))closeEditor()});
+$('ed').addEventListener('click',e=>{if(e.target===$('ed'))leaveEditor()});
 $('vw').addEventListener('click',e=>{
   if(e.target===$('vw')||e.target.closest('#vwX')){closeView();return}
   if(!viewing)return;const n=viewing;
@@ -548,7 +561,7 @@ document.addEventListener('keydown',e=>{
   if($('lb').classList.contains('on')){if(e.key==='Escape')$('lb').classList.remove('on');if(e.key==='ArrowLeft')stepLb(-1);if(e.key==='ArrowRight')stepLb(1);return}
   if(e.key==='Escape'&&$('dr').classList.contains('on')){closeDraw();return}
   if(e.key==='Escape'&&sel&&!draft&&!viewing){endSel();return}
-  if(e.key==='Escape'){if(draft)closeEditor();else if(viewing)closeView()}
+  if(e.key==='Escape'){if(draft)leaveEditor();else if(viewing)closeView()}
   if(draft&&e.key==='Enter'&&(e.ctrlKey||e.metaKey))submit();
 });
 /* drawing */
@@ -596,7 +609,7 @@ $('sbDel').onclick=async()=>{
     });
   }catch(err){toast('Не вдалося видалити')}
 };
-window.__back=()=>{if(sel&&!draft&&!viewing){endSel();return true}if($('dr').classList.contains('on')){closeDraw();return true}if($('lb').classList.contains('on')){$('lb').classList.remove('on');return true}if(draft){closeEditor();return true}if(viewing){closeView();return true}return false};
+window.__back=()=>{if(sel&&!draft&&!viewing){endSel();return true}if($('dr').classList.contains('on')){closeDraw();return true}if($('lb').classList.contains('on')){$('lb').classList.remove('on');return true}if(draft){leaveEditor();return true}if(viewing){closeView();return true}return false};
 const mq=matchMedia('(min-width:900px)');mq.addEventListener&&mq.addEventListener('change',renderCal);
 
 render();initStore();
