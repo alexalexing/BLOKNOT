@@ -262,9 +262,6 @@ body.selecting .card.on{box-shadow:none;background:color-mix(in srgb,var(--pri) 
 .mvg button:active{background:var(--soft)}
 .mvc{margin-top:12px;width:100%;height:46px;border:0;border-radius:10px;background:transparent;color:var(--mute);font-weight:600}
 @media(min-width:900px){.mv{align-items:center}.mvp{border-radius:16px}}
-.autos{display:flex;align-items:center;gap:12px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line);border-left:4px solid var(--pri);border-radius:12px;padding:12px 12px 12px 14px;margin:0 0 16px}
-.autos div{flex:1;display:grid;gap:2px;font-size:14px}.autos span{color:var(--mute);font-size:13px;line-height:1.35}
-.autos button{flex:none;height:40px;border:0;border-radius:10px;background:var(--pri);color:#fff;font-weight:700;font-size:14px;padding:0 14px}
 </style>
 </head>
 <body>
@@ -332,7 +329,7 @@ body.selecting .card.on{box-shadow:none;background:color-mix(in srgb,var(--pri) 
 {
 const TAGS=[{k:'work',n:'Робота',c:'#3a6df0'},{k:'tasks',n:'Справи',c:'#14b8a6'},{k:'buy',n:'Покупки',c:'#a855f7'},{k:'finance',n:'Фінанси',c:'#22c55e'},{k:'ideas',n:'Ідеї',c:'#eab308'},{k:'movies',n:'Фільми',c:'#f97316'},{k:'health',n:'Здоров’я',c:'#ec4899'},{k:'personal',n:'Особисте',c:'#ff5a5f'},{k:'other',n:'Інше',c:'#85858c'}];
 const REMAP={travel:'personal','f:РЕМОНТ':'tasks','f:Тент Платформ🧱🗺🌐🌏':'work','f:Долги':'finance','f:Ремонт АВТО 🚘':'tasks','f:паролі':'personal','f:😉ДОДОМУ КУПИТИ🤑🤑🤑🤑':'buy','f:години🤑🤑🤑🤑🤑🤑🤑🤑':'work'};
-function migrate(){const ch=[];notes.forEach(n=>{const t=REMAP[n.tag];if(t){n.tag=t;ch.push(n)}});const oldC=custom.length;custom=custom.filter(c=>!REMAP['f:'+c]);if(custom.length!==oldC)saveCats().catch(()=>{});return ch}
+function migrate(){const ch=[];notes.forEach(n=>{const t=REMAP[n.tag];if(t){n.tag=t;ch.push(n)}});if(notes.length&&!lsGet('bloknot.sorted1')){notes.forEach(n=>{if(n.tag==='other'){const g=guessTag(n);if(g){n.tag=g;if(!ch.includes(n))ch.push(n)}}});lsSet('bloknot.sorted1',1)}const oldC=custom.length;custom=custom.filter(c=>!REMAP['f:'+c]);if(custom.length!==oldC)saveCats().catch(()=>{});return ch}
 const MN=['Січень','Лютий','Березень','Квітень','Травень','Червень','Липень','Серпень','Вересень','Жовтень','Листопад','Грудень'];
 const MG=['січ.','лют.','бер.','квіт.','трав.','черв.','лип.','серп.','вер.','жовт.','лист.','груд.'];
 const MGF=['січня','лютого','березня','квітня','травня','червня','липня','серпня','вересня','жовтня','листопада','грудня'];
@@ -443,8 +440,6 @@ function render(){
   if(!notes.length){feed.innerHTML=mode==='loading'?'':emptyHTML();return}
   let head='';
   if(fDay||fTag!=='all'||q.trim()){const p=parts(fDay);head=`<div class="filt">${esc(plural(list.length,'нотатка','нотатки','нотаток'))}${p?' за '+p[2]+' '+MGF[p[1]]:''}${p&&holName(new Date(p[0],p[1],p[2]))?' · '+holName(new Date(p[0],p[1],p[2])):''}<button id="clr">Скинути</button></div>`}
-  const oc=notes.filter(n=>n.tag==='other').length;
-  if(oc&&(fTag==='other'||(fTag==='all'&&!fDay&&!q.trim())))head+=`<div class="autos"><div><b>${esc(plural(oc,'нотатка','нотатки','нотаток'))} в «Інше»</b><span>Програма сама розкладе їх по категоріях за змістом</span></div><button id="autoSort">Розсортувати</button></div>`;
   if(!list.length){const tn=fTag!=='all'?tagOf(fTag).n:'';feed.innerHTML=head+`<div class="empty"><h2>${tn?'Тут поки порожньо':'Нічого не знайдено'}</h2><p>${tn?'Додайте першу нотатку в цю категорію.':'Спробуйте інше слово, день або категорію.'}</p><button class="big addhere" id="addHere"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>${tn?'Додати в «'+esc(tn)+'»':'Нова нотатка'}</button></div>`;$('addHere').onclick=()=>openEditor();return}
   const groups=[],pinned=list.filter(n=>n.pinned),map=new Map();
   if(pinned.length)groups.push(['Закріплені',pinned]);
@@ -472,13 +467,6 @@ const KW={
 };
 function guessTag(n){const t=(' '+(n.title||'')+' \n '+(n.body||'')+' ').toLowerCase().replace(/[’'ʼ`]/g,'’');let best=null,bs=0;
   for(const k in KW){let sc=0;for(const w of KW[k]){let i=-1;while((i=t.indexOf(w,i+1))>=0)if(!/[\p{L}\p{N}]/u.test(t[i-1]||' '))sc++}if(k==='personal'&&sc)sc+=2;if(sc>bs){bs=sc;best=k}}return best}
-async function autoSort(){
-  const before=notes.filter(n=>n.tag==='other').map(n=>({...n}));
-  const moved=[];before.forEach(n=>{const g=guessTag(n);if(g)moved.push({...n,tag:g})});
-  if(!moved.length){toast('Не знайшов, куди розкласти. Перенесіть вручну через «Вибрати»');return}
-  const apply=async list=>{if(col){for(const n of list)await col.doc(n.id).set(n)}else{const m=new Map(list.map(n=>[n.id,n]));notes=notes.map(n=>m.get(n.id)||n);if(dev)devSave();else persistLocal();render()}};
-  try{await apply(moved);const by={};moved.forEach(n=>by[n.tag]=(by[n.tag]||0)+1);
-    toast('Розкладено '+moved.length+': '+Object.entries(by).map(([k,v])=>tagOf(k).n+' '+v).join(', '),async()=>{const ids=new Set(moved.map(n=>n.id));await apply(before.filter(n=>ids.has(n.id)))})}catch(e){toast('Не вдалося розсортувати')}}
 function renderCats(){
   const cnt=k=>notes.filter(n=>n.tag===k).length;
   $('cats').innerHTML=`<button class="cat" data-t="all" aria-pressed="${fTag==='all'}">Усі${notes.length?` <b>${notes.length}</b>`:''}</button>`+allTags().filter(t=>t.k!=='other'||cnt(t.k)||fTag===t.k).map(t=>{const c=cnt(t.k);return`<button class="cat" data-t="${esc(t.k)}" style="--c:${t.c}" aria-pressed="${fTag===t.k}"><i></i><span>${esc(t.n)}</span>${c?`<b>${c}</b>`:''}</button>`}).join('');
@@ -674,7 +662,6 @@ $('selBtn').onclick=()=>sel?endSel():startSel();
 $('sbX').onclick=endSel;
 $('sbAll').onclick=()=>{const vis=filtered();if(vis.every(n=>sel.has(n.id)))sel.clear();else vis.forEach(n=>sel.add(n.id));render();updSel()};
 $('sbCopy').onclick=()=>{if(!sel.size){toast('Нічого не вибрано');return}const txt=filtered().filter(n=>sel.has(n.id)).map(n=>[n.title,n.body].filter(Boolean).join('\n')).join('\n\n———\n\n');navigator.clipboard.writeText(txt).then(()=>toast('Скопійовано: '+plural(sel.size,'нотатка','нотатки','нотаток')),()=>toast('Не вдалося скопіювати'))};
-$('feed').addEventListener('click',e=>{if(e.target.closest('#autoSort'))autoSort()});
 $('sbMove').onclick=()=>{if(!sel.size){toast('Спочатку виберіть нотатки');return}$('mvg').innerHTML=allTags().map(t=>`<button data-k="${esc(t.k)}" style="--c:${t.c}"><i></i>${esc(t.n)}</button>`).join('');$('mv').classList.add('on')};
 $('mvc').onclick=()=>$('mv').classList.remove('on');
 $('mv').addEventListener('click',e=>{if(e.target.id==='mv')$('mv').classList.remove('on')});
@@ -695,6 +682,15 @@ $('sbDel').onclick=async()=>{
   }catch(err){toast('Не вдалося видалити')}
 };
 window.__back=()=>{if($('mv').classList.contains('on')){$('mv').classList.remove('on');return true}if(sel&&!draft&&!viewing){endSel();return true}if($('dr').classList.contains('on')){closeDraw();return true}if($('lb').classList.contains('on')){$('lb').classList.remove('on');return true}if(draft){leaveEditor();return true}if(viewing){closeView();return true}return false};
+/* system Back in the installed web app: keep one history entry while any layer is open, so Back closes it instead of leaving */
+let guarded=false,ignorePop=false;
+const anyOpen=()=>!!(sel||draft||viewing||['dr','lb','mv'].some(id=>$(id)&&$(id).classList.contains('on')));
+function syncGuard(){if(dev||!document.querySelector('link[rel=manifest]'))return;
+  if(anyOpen()&&!guarded){history.pushState({g:1},'');guarded=true}
+  else if(!anyOpen()&&guarded){guarded=false;ignorePop=true;history.back()}}
+window.addEventListener('popstate',()=>{if(ignorePop){ignorePop=false;return}guarded=false;if(anyOpen())window.__back();setTimeout(syncGuard,0)});
+document.addEventListener('click',()=>{setTimeout(syncGuard,0);setTimeout(syncGuard,400)});
+document.addEventListener('pointerup',()=>setTimeout(syncGuard,650));
 const mq=matchMedia('(min-width:900px)');mq.addEventListener&&mq.addEventListener('change',renderCal);
 
 render();initStore();
