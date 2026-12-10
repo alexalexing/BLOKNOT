@@ -249,6 +249,9 @@ body.selecting .card.on{box-shadow:none;background:color-mix(in srgb,var(--pri) 
 @media(min-width:900px){.cats{background:var(--card);box-shadow:inset 0 0 0 1px var(--line);border-radius:12px}.cats .cat{box-shadow:none}.card:hover{transform:none;background:var(--soft)}}
 .cat[aria-pressed=true],.cat[aria-pressed=true]:hover,.days button.s,.big{background:var(--pri);color:#fff}.days button.t{box-shadow:inset 0 0 0 2px var(--pri)}
 .pill{background:var(--pri);color:#fff}.tg,.tog,.fld{border-radius:10px}.tg{background:var(--card);box-shadow:inset 0 0 0 1px var(--line)}.tg[aria-pressed=true]{box-shadow:none}
+.empty .addhere{margin-top:6px;height:48px;padding:0 22px;font-size:15px;box-shadow:none}
+.empty,.grp h2,.filt,.hd{-webkit-user-select:none;user-select:none}
+.empty{border-radius:12px;box-shadow:inset 0 0 0 1px var(--line)}
 </style>
 </head>
 <body>
@@ -426,7 +429,7 @@ function render(){
   if(!notes.length){feed.innerHTML=mode==='loading'?'':emptyHTML();return}
   let head='';
   if(fDay||fTag!=='all'||q.trim()){const p=parts(fDay);head=`<div class="filt">${esc(plural(list.length,'нотатка','нотатки','нотаток'))}${p?' за '+p[2]+' '+MGF[p[1]]:''}${p&&holName(new Date(p[0],p[1],p[2]))?' · '+holName(new Date(p[0],p[1],p[2])):''}<button id="clr">Скинути</button></div>`}
-  if(!list.length){feed.innerHTML=head+'<div class="empty"><h2>Нічого не знайдено</h2><p>Спробуйте інше слово, день або категорію.</p></div>';return}
+  if(!list.length){const tn=fTag!=='all'?tagOf(fTag).n:'';feed.innerHTML=head+`<div class="empty"><h2>${tn?'Тут поки порожньо':'Нічого не знайдено'}</h2><p>${tn?'Додайте першу нотатку в цю категорію.':'Спробуйте інше слово, день або категорію.'}</p><button class="big addhere" id="addHere"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>${tn?'Додати в «'+esc(tn)+'»':'Нова нотатка'}</button></div>`;$('addHere').onclick=()=>openEditor();return}
   const groups=[],pinned=list.filter(n=>n.pinned),map=new Map();
   if(pinned.length)groups.push(['Закріплені',pinned]);
   list.filter(n=>!n.pinned).forEach(n=>{const p=parts(n.date),k=p?MN[p[1]]+(p[0]!==n0.getFullYear()?' '+p[0]:''):'Без дати';if(!map.has(k))map.set(k,[]);map.get(k).push(n)});
