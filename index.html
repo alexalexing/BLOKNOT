@@ -252,6 +252,16 @@ body.selecting .card.on{box-shadow:none;background:color-mix(in srgb,var(--pri) 
 .empty .addhere{margin-top:6px;height:48px;padding:0 22px;font-size:15px;box-shadow:none}
 .empty,.grp h2,.filt,.hd{-webkit-user-select:none;user-select:none}
 .empty{border-radius:12px;box-shadow:inset 0 0 0 1px var(--line)}
+.selbar{gap:2px;border-radius:14px}.selbar button{color:var(--card);font-size:14px;padding:0 9px;border-radius:10px}.selbar button:active{background:rgba(255,255,255,.14)}.selbar b{color:#9db6ff}.selbar .ic{width:44px;padding:0;display:grid;place-items:center}.selbar .mvb{background:var(--pri);color:#fff}.selbar .rm{background:#c62f24}
+.mv{position:fixed;inset:0;z-index:40;background:rgba(15,22,35,.4);display:none;align-items:flex-end;justify-content:center}.mv.on{display:flex}
+.mvp{background:var(--bg);width:100%;max-width:520px;border-radius:16px 16px 0 0;padding:18px 16px calc(16px + env(safe-area-inset-bottom,0px))}
+.mvp h3{margin:0 0 12px;font-size:17px;font-weight:700}
+.mvg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.mvg button{height:50px;border:0;border-radius:10px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line);display:flex;align-items:center;gap:10px;padding:0 14px;font-weight:600;font-size:15px;text-align:left}
+.mvg button i{width:10px;height:10px;border-radius:50%;background:var(--c);flex:none}
+.mvg button:active{background:var(--soft)}
+.mvc{margin-top:12px;width:100%;height:46px;border:0;border-radius:10px;background:transparent;color:var(--mute);font-weight:600}
+@media(min-width:900px){.mv{align-items:center}.mvp{border-radius:16px}}
 </style>
 </head>
 <body>
@@ -276,7 +286,8 @@ body.selecting .card.on{box-shadow:none;background:color-mix(in srgb,var(--pri) 
   </aside>
   <main id="feed" aria-live="polite"></main>
 </div>
-<div class="selbar" id="selbar"><button id="sbX">Скасувати</button><b id="sbN">0</b><button id="sbAll">Усі</button><button id="sbCopy">Копіювати</button><button id="sbDel" class="rm">Видалити</button></div>
+<div class="selbar" id="selbar"><button id="sbX" class="ic" aria-label="Скасувати"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button><b id="sbN">0</b><button id="sbAll">Усі</button><button id="sbMove" class="mvb">Перемістити</button><button id="sbCopy">Копіювати</button><button id="sbDel" class="rm ic" aria-label="Видалити"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></div>
+<div class="mv" id="mv" role="dialog" aria-label="Перемістити в категорію"><div class="mvp"><h3>Перемістити в категорію</h3><div class="mvg" id="mvg"></div><button class="mvc" id="mvc">Скасувати</button></div></div>
 <div class="bar"><button class="big" id="newBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Нова нотатка</button></div>
 
 <div class="ov" id="ed" role="dialog" aria-modal="true" aria-labelledby="edH">
@@ -639,6 +650,13 @@ $('selBtn').onclick=()=>sel?endSel():startSel();
 $('sbX').onclick=endSel;
 $('sbAll').onclick=()=>{const vis=filtered();if(vis.every(n=>sel.has(n.id)))sel.clear();else vis.forEach(n=>sel.add(n.id));render();updSel()};
 $('sbCopy').onclick=()=>{if(!sel.size){toast('Нічого не вибрано');return}const txt=filtered().filter(n=>sel.has(n.id)).map(n=>[n.title,n.body].filter(Boolean).join('\n')).join('\n\n———\n\n');navigator.clipboard.writeText(txt).then(()=>toast('Скопійовано: '+plural(sel.size,'нотатка','нотатки','нотаток')),()=>toast('Не вдалося скопіювати'))};
+$('sbMove').onclick=()=>{if(!sel.size){toast('Спочатку виберіть нотатки');return}$('mvg').innerHTML=allTags().map(t=>`<button data-k="${esc(t.k)}" style="--c:${t.c}"><i></i>${esc(t.n)}</button>`).join('');$('mv').classList.add('on')};
+$('mvc').onclick=()=>$('mv').classList.remove('on');
+$('mv').addEventListener('click',e=>{if(e.target.id==='mv')$('mv').classList.remove('on')});
+$('mvg').addEventListener('click',async e=>{const b=e.target.closest('button[data-k]');if(!b)return;const k=b.dataset.k,t=tagOf(k);$('mv').classList.remove('on');
+  const moved=notes.filter(n=>sel.has(n.id)).map(n=>({...n,tag:k}));endSel();
+  try{if(col){for(const n of moved)await col.doc(n.id).set(n)}else{const m=new Map(moved.map(n=>[n.id,n]));notes=notes.map(n=>m.get(n.id)||n);if(dev)devSave();else persistLocal();render()}
+    toast('Переміщено в «'+t.n+'»: '+plural(moved.length,'нотатка','нотатки','нотаток'))}catch(err){toast('Не вдалося перемістити')}});
 $('sbDel').onclick=async()=>{
   if(!sel.size){toast('Нічого не вибрано');return}
   const gone=notes.filter(n=>sel.has(n.id));endSel();
@@ -651,7 +669,7 @@ $('sbDel').onclick=async()=>{
     });
   }catch(err){toast('Не вдалося видалити')}
 };
-window.__back=()=>{if(sel&&!draft&&!viewing){endSel();return true}if($('dr').classList.contains('on')){closeDraw();return true}if($('lb').classList.contains('on')){$('lb').classList.remove('on');return true}if(draft){leaveEditor();return true}if(viewing){closeView();return true}return false};
+window.__back=()=>{if($('mv').classList.contains('on')){$('mv').classList.remove('on');return true}if(sel&&!draft&&!viewing){endSel();return true}if($('dr').classList.contains('on')){closeDraw();return true}if($('lb').classList.contains('on')){$('lb').classList.remove('on');return true}if(draft){leaveEditor();return true}if(viewing){closeView();return true}return false};
 const mq=matchMedia('(min-width:900px)');mq.addEventListener&&mq.addEventListener('change',renderCal);
 
 render();initStore();
