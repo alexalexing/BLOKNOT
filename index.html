@@ -6,7 +6,7 @@
 <title>Блокнот</title>
 <meta name="claude:search" content="Особистий щоденник-альбом: нотатки з фото, датами й категоріями. Фото можна вставити з буфера, перетягнути або завантажити; нотатки показані списком по порядку, є тижнева стрічка з календарем, пошук і фільтр за категоріями. Спокійний темний дизайн у стилі мобільного додатка з кораловими кнопками й кольоровими категоріями. Можна малювати пальцем, створювати власні категорії, вибирати кілька нотаток і копіювати чи видаляти їх. Схоже на Google Keep або журнал-скрапбук.">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#13151f">
+<meta name="theme-color" content="#e5e8ec">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -16,7 +16,7 @@
 /* VOICE everyday, calm and personal, like a polished phone app; one deep evening palette, easy on the eyes
    IDEA a pocket photo journal: week strip on top, a two-column board of photo cards
    PICTURE the board of cards itself, photos full-bleed, opening mid-use
-   COLOUR deep ink-blue ground, slate cards, coral buttons, category colours as tinted pills
+   COLOUR cool steel-grey ground, near-white cards, black text, one blue accent; category colours only as thin bars and dots
    TYPE Onest throughout, 800 for titles
    LAYOUT phone: title, search, week strip, wrapping categories, 2-col board, bottom pill; desktop: sidebar calendar + 3-4 col board */
 :root{color-scheme:dark;--bg:#13151f;--card:#1e2130;--ink:#eef0f7;--mute:#9297ad;--soft:#272b3d;--line:#33384d;--pri:#ff6b4a;--on:#fff;--hot:#ff7a5c}
@@ -210,6 +210,45 @@ button.add{font:inherit;font-size:13px;font-weight:600}
   .tb{border-radius:24px 24px 0 0;padding-top:14px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* SKIN strict light: Bear/Apple Notes-like clarity, no pure white, no black */
+:root,:root[data-theme=light],:root[data-theme=dark]{color-scheme:light;--bg:#e5e8ec;--card:#f9fafb;--ink:#0f1623;--mute:#566070;--soft:#dce0e6;--line:#d0d5dc;--pri:#1f4fd6;--hot:#d23a2f;--l1:#2a5be0;--l2:#173fae}
+h1{font-weight:700;letter-spacing:-.025em}
+.logo{filter:none;border-radius:12px}.logo stop:first-child{stop-color:var(--l1)}.logo stop:last-child{stop-color:var(--l2)}.logo rect[rx]{fill:#fff;opacity:.9}
+.search input{background:var(--card);box-shadow:inset 0 0 0 1px var(--line);border-radius:10px}
+.wk{background:var(--card);box-shadow:inset 0 0 0 1px var(--line);border-radius:12px}
+.days button{border-radius:8px}
+.days button.w,.days span.w{color:var(--hot)}
+.days button.hol{background:color-mix(in srgb,var(--hot) 13%,transparent);color:var(--hot)}
+.days button.t{box-shadow:inset 0 0 0 2px var(--ink)}
+.days button.s{background:var(--ink);color:var(--card)}
+.days button.s::after{background:var(--card)}
+.cats{gap:6px}
+.cat{background:var(--card);box-shadow:inset 0 0 0 1px var(--line);border-radius:10px;color:var(--ink);font-weight:600}
+.cat[aria-pressed=true],.cat[aria-pressed=true]:hover{background:var(--ink);color:var(--card);box-shadow:none}
+.cat[aria-pressed=true] i{box-shadow:0 0 0 2px var(--card)}
+.grp h2{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--mute);font-weight:700;margin-left:2px}
+.cards{gap:0;background:var(--card);box-shadow:inset 0 0 0 1px var(--line);border-radius:12px;overflow:hidden}
+.card{background:transparent;border-radius:0;height:66px;padding:0 14px;position:relative}
+.card+.card::before{content:"";position:absolute;left:14px;right:0;top:0;height:1px;background:var(--line)}
+.card:active{background:var(--soft)}
+.card .lead{width:4px;height:34px;border-radius:2px;background:var(--c);font-size:0;color:transparent}
+.card .th1{width:42px;height:42px;border-radius:8px}
+.card h3{font-weight:600;font-size:16px;color:var(--ink)}
+.card p{color:var(--mute)}
+.ft{color:var(--mute)}
+.ft i{display:none}
+.selbtn{background:var(--card);box-shadow:inset 0 0 0 1px var(--line)}
+body.selecting .card.on{box-shadow:none;background:color-mix(in srgb,var(--pri) 9%,transparent)}
+.big{border-radius:14px;background:var(--ink);color:var(--card);box-shadow:0 8px 22px rgba(15,20,30,.22)}
+.pill,.tog[aria-pressed=true],.tl[aria-pressed=true]{background:var(--ink);color:var(--card)}
+.selbar{background:var(--ink)}
+.toast{background:var(--ink)}
+.toast button{color:color-mix(in srgb,var(--pri) 55%,#fff)}
+.danger,.vact .rm{color:#c62f24}
+@media(min-width:900px){.cats{background:var(--card);box-shadow:inset 0 0 0 1px var(--line);border-radius:12px}.cats .cat{box-shadow:none}.card:hover{transform:none;background:var(--soft)}}
+.cat[aria-pressed=true],.cat[aria-pressed=true]:hover,.days button.s,.big{background:var(--pri);color:#fff}.days button.t{box-shadow:inset 0 0 0 2px var(--pri)}
+.pill{background:var(--pri);color:#fff}.tg,.tog,.fld{border-radius:10px}.tg{background:var(--card);box-shadow:inset 0 0 0 1px var(--line)}.tg[aria-pressed=true]{box-shadow:none}
 </style>
 </head>
 <body>
